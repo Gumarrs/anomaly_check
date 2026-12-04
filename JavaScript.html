@@ -353,7 +353,7 @@
     return '⚠️';
   }
 
-  function renderCritical(results, date){
+function renderCritical(results, date){
     var bad = [], ok = [], err = [];
     results.forEach(function(r){
       if (!r.res.success) err.push(r);
@@ -370,6 +370,28 @@
     lines.push(''); lines.push('✅ Lengkap (' + ok.length + '): ' + (ok.map(function(r){ return r.store; }).join(', ') || '-'));
     state.report = lines.join('\n');
 
+    // Ambil waktu saat pengecekan selesai dijalankan (format HH:mm WIB)
+    var now = new Date();
+    var hh = String(now.getHours()).padStart(2, '0');
+    var mm = String(now.getMinutes()).padStart(2, '0');
+    var waktuEksekusi = hh + ':' + mm + ' WIB';
+
+    // Susun template pesan WhatsApp
+    var waLines = [
+      'Selamat Siang kak, berikut store yang belum input aspek data analyst ya:',
+      'terupdate pukul : ' + waktuEksekusi,
+      'Berikut item nya',
+      ''
+    ];
+    if (bad.length) {
+      bad.forEach(function(r, idx){
+        waLines.push((idx + 1) + '. ' + r.store + ' : ' + r.res.missing.length + ' : ' + r.res.missing.join(', '));
+      });
+    } else {
+      waLines.push('Semua store sudah input lengkap.');
+    }
+    var waUrl = 'https://wa.me/6289656676683?text=' + encodeURIComponent(waLines.join('\n'));
+
     var html = '<div class="kpis">' +
       stat('Tanggal dicek', 'Tgl ' + date + ' · ' + periodText(), '', '#6366f1') +
       stat('Ada yang bolong', bad.length + ' store', bad.length ? 'bad' : 'ok', '#e11d48') +
@@ -377,7 +399,10 @@
       (err.length ? stat('Gagal dibaca', err.length + ' store', '', '#d97706') : '') + '</div>';
 
     html += '<div class="head-row"><div class="section-title" style="--c:#e11d48"><span class="dotc"></span>Perlu ditindaklanjuti</div>' +
-      '<button class="btn ghost" onclick="copyReport()">📋 Salin laporan</button></div>';
+      '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
+      '<button class="btn ghost" onclick="copyReport()">📋 Salin laporan</button>' +
+      '<a class="btn wa" href="' + waUrl + '" target="_blank" rel="noopener noreferrer">💬 Teruskan ke WhatsApp</a>' +
+      '</div></div>';
 
     if (bad.length){
       html += '<div class="grid">' + bad.map(function(r){
